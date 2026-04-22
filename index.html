@@ -1,0 +1,1800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Customer Success Tarot Reading | Velaris</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap');
+    @font-face {
+      font-family: 'RobotoSerif';
+      src: url('RobotoSerif-VariableFont_GRAD,opsz,wdth,wght.ttf') format('truetype');
+      font-weight: 100 900;
+      font-style: normal;
+    }
+    .roboto-serif {
+      font-variation-settings: 'wdth' 90, 'wght' 300, 'GRAD' 82, 'opsz' 144;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* Global variable font axes for RobotoSerif */
+    * { font-variation-settings: 'wdth' 90, 'wght' 300, 'GRAD' 82, 'opsz' 144; }
+
+    :root {
+      --vel-primary: #7B7FE8;
+      --vel-light: #9BA4F5;
+      --vel-dark: #5B60D8;
+      --vel-glow: rgba(123, 127, 232, 0.35);
+      --silver: #B8BED4;
+      --silver-light: #D4D8EC;
+      --silver-glow: rgba(184, 190, 212, 0.25);
+      --bg: #05050F;
+      --bg-card: #0D0D2A;
+      --bg-panel: #10102E;
+      --text: #E8E8F5;
+      --text-muted: #9090B8;
+      --border: rgba(123, 127, 232, 0.2);
+    }
+
+    html, body {
+      width: 100%; height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      overflow: hidden;
+    }
+
+    /* ── Canvas background ── */
+    #starfield {
+      position: fixed; inset: 0; z-index: 0;
+      pointer-events: none;
+    }
+
+    /* ── Tarot geometric overlay ── */
+    .tarot-bg {
+      position: fixed; inset: 0; z-index: 1;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .tarot-bg::before {
+      content: '';
+      position: absolute; inset: -20%;
+      background-image:
+        repeating-linear-gradient(60deg, rgba(123,127,232,0.03) 0px, rgba(123,127,232,0.03) 1px, transparent 1px, transparent 60px),
+        repeating-linear-gradient(-60deg, rgba(123,127,232,0.03) 0px, rgba(123,127,232,0.03) 1px, transparent 1px, transparent 60px),
+        repeating-linear-gradient(0deg, rgba(184,190,212,0.02) 0px, rgba(184,190,212,0.02) 1px, transparent 1px, transparent 60px);
+    }
+
+    /* Radial vignette */
+    .tarot-bg::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse 70% 70% at 50% 50%, transparent 30%, rgba(5,5,15,0.7) 100%);
+    }
+
+    /* Floating orbs */
+    .orb {
+      position: fixed; border-radius: 50%;
+      pointer-events: none; z-index: 1;
+      filter: blur(80px); opacity: 0.15;
+      animation: orbFloat 12s ease-in-out infinite;
+    }
+    .orb-1 { width: 400px; height: 400px; background: var(--vel-primary); top: -10%; left: -10%; animation-delay: 0s; }
+    .orb-2 { width: 350px; height: 350px; background: var(--silver); top: 50%; right: -12%; animation-delay: -4s; }
+    .orb-3 { width: 300px; height: 300px; background: var(--vel-dark); bottom: -10%; left: 30%; animation-delay: -8s; }
+
+    @keyframes orbFloat {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      33% { transform: translate(30px, -20px) scale(1.05); }
+      66% { transform: translate(-20px, 15px) scale(0.97); }
+    }
+
+    /* Tarot corner ornaments */
+    .corner-ornament {
+      position: fixed; z-index: 2; width: 120px; height: 120px;
+      pointer-events: none; opacity: 0.25;
+    }
+    .corner-ornament svg { width: 100%; height: 100%; }
+    .corner-tl { top: 12px; left: 12px; }
+    .corner-tr { top: 12px; right: 12px; transform: scaleX(-1); }
+    .corner-bl { bottom: 12px; left: 12px; transform: scaleY(-1); }
+    .corner-br { bottom: 12px; right: 12px; transform: scale(-1); }
+
+    /* ── App wrapper ── */
+    #app {
+      position: relative; z-index: 10;
+      width: 100%; height: 100vh;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      overflow: hidden;
+    }
+
+    /* ── Logo ── */
+    .velaris-logo {
+      position: fixed; bottom: 24px; right: 28px; z-index: 20;
+      opacity: 0.45; transition: opacity 0.3s;
+    }
+    .velaris-logo:hover { opacity: 0.7; }
+    .velaris-logo img { height: 22px; display: block; }
+
+    /* ── Screens ── */
+    .screen {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 32px 24px;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.6s ease, transform 0.6s ease;
+      transform: translateY(20px);
+    }
+    .screen.active {
+      opacity: 1; pointer-events: all;
+      transform: translateY(0);
+    }
+    .screen.exit {
+      opacity: 0; transform: translateY(-20px);
+    }
+
+    /* ── Opening Screen ── */
+    .opening-container {
+      display: flex; flex-direction: column; align-items: center;
+      text-align: center; max-width: 680px; width: 100%;
+      gap: 0;
+    }
+
+    .divider-ornament {
+      display: flex; align-items: center; gap: 14px;
+      margin-bottom: 32px; width: 100%; max-width: 320px;
+    }
+    .divider-ornament .line {
+      flex: 1; height: 1px;
+      background: linear-gradient(90deg, transparent, var(--silver), transparent);
+    }
+    .divider-ornament .diamond {
+      width: 8px; height: 8px;
+      background: var(--silver);
+      transform: rotate(45deg);
+      box-shadow: 0 0 8px var(--silver-glow);
+    }
+
+    .opening-title {
+      font-family: 'RobotoSerif', serif;
+      font-size: clamp(22px, 4vw, 42px);
+      font-weight: 400;
+      line-height: 1.2;
+      letter-spacing: 0.04em;
+      color: #fff;
+      text-shadow: 0 0 40px rgba(123,127,232,0.4);
+      margin-bottom: 18px;
+    }
+
+    .opening-subtitle {
+      font-family: 'RobotoSerif', serif;
+      font-size: clamp(13px, 1.8vw, 18px);
+      font-weight: 400;
+      color: var(--vel-light);
+      letter-spacing: 0.06em;
+      margin-bottom: 40px;
+    }
+
+    .card-spread {
+      display: flex; gap: 18px;
+      margin-bottom: 40px;
+      perspective: 800px;
+    }
+
+    .tarot-card-mini {
+      width: 62px; height: 100px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: linear-gradient(160deg, #1A1A3E 0%, #0D0D28 100%);
+      position: relative; overflow: hidden;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      animation: cardReveal 0.8s ease forwards;
+      opacity: 0;
+    }
+
+    .tarot-card-mini:nth-child(1) { animation-delay: 0.2s; transform: rotate(-6deg); }
+    .tarot-card-mini:nth-child(2) { animation-delay: 0.4s; transform: rotate(0deg); }
+    .tarot-card-mini:nth-child(3) { animation-delay: 0.6s; transform: rotate(6deg); }
+
+    .tarot-card-mini:hover {
+      transform: translateY(-8px) rotate(0deg) !important;
+      box-shadow: 0 16px 40px rgba(123,127,232,0.4);
+      z-index: 5;
+    }
+
+    @keyframes cardReveal {
+      from { opacity: 0; transform: translateY(30px) rotate(var(--rot, 0deg)); }
+      to { opacity: 1; }
+    }
+
+    .tarot-card-mini::before {
+      content: '';
+      position: absolute; inset: 5px;
+      border: 1px solid rgba(184,190,212,0.25);
+      border-radius: 4px;
+    }
+    .tarot-card-mini::after {
+      content: '';
+      position: absolute; inset: 0;
+      background:
+        repeating-linear-gradient(45deg, rgba(123,127,232,0.06) 0px, rgba(123,127,232,0.06) 1px, transparent 1px, transparent 8px),
+        repeating-linear-gradient(-45deg, rgba(123,127,232,0.06) 0px, rgba(123,127,232,0.06) 1px, transparent 1px, transparent 8px);
+    }
+
+    .card-symbol {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; z-index: 2;
+      filter: drop-shadow(0 0 6px var(--vel-glow));
+    }
+
+    .card-glow-line {
+      position: absolute; bottom: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--vel-primary), transparent);
+    }
+
+    .body-text {
+      font-size: clamp(13px, 1.4vw, 15px);
+      line-height: 1.85;
+      color: var(--text-muted);
+      max-width: 520px;
+      margin-bottom: 44px;
+    }
+
+    .body-text strong {
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    /* ── Button ── */
+    .btn-primary {
+      position: relative;
+      font-family: 'RobotoSerif', serif;
+      font-size: 14px; font-weight: 600;
+      letter-spacing: 0.12em; text-transform: uppercase;
+      color: #fff;
+      background: linear-gradient(135deg, var(--vel-primary) 0%, var(--vel-dark) 100%);
+      border: none; border-radius: 4px;
+      padding: 16px 44px;
+      cursor: pointer;
+      overflow: hidden;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: 0 4px 24px rgba(91,96,216,0.5), inset 0 1px 0 rgba(255,255,255,0.1);
+      margin-bottom: 20px;
+    }
+    .btn-primary::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, transparent 60%);
+      pointer-events: none;
+    }
+    .btn-primary::after {
+      content: '';
+      position: absolute; top: -50%; left: -60%; width: 50%; height: 200%;
+      background: rgba(255,255,255,0.12);
+      transform: skewX(-25deg);
+      transition: left 0.5s ease;
+      pointer-events: none;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(91,96,216,0.65), inset 0 1px 0 rgba(255,255,255,0.15); }
+    .btn-primary:hover::after { left: 160%; }
+    .btn-primary:active { transform: translateY(0px); }
+
+    .disclaimer {
+      font-size: 11px;
+      letter-spacing: 0.05em;
+      color: rgba(144,144,184,0.6);
+    }
+
+    /* ── Progress bar (hidden on opening) ── */
+    .progress-bar {
+      position: fixed; top: 0; left: 0; right: 0; height: 2px; z-index: 30;
+      background: rgba(255,255,255,0.05);
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--vel-dark), var(--vel-primary), var(--silver-light));
+      transition: width 0.6s ease;
+      width: 0%;
+    }
+
+    /* Sparkle stars */
+    .sparkle {
+      position: fixed; pointer-events: none; z-index: 1;
+      width: 2px; height: 2px; background: #fff; border-radius: 50%;
+      animation: sparkleAnim var(--dur) ease-in-out var(--delay) infinite;
+    }
+    @keyframes sparkleAnim {
+      0%, 100% { opacity: 0; transform: scale(0); }
+      50% { opacity: var(--op); transform: scale(1); }
+    }
+
+    /* ── Question Screen ── */
+    .question-screen {
+      width: 100%; max-width: 640px;
+      display: flex; flex-direction: column;
+      align-items: center;
+    }
+
+    .q-header {
+      display: flex; flex-direction: column; align-items: center;
+      margin-bottom: 28px; width: 100%;
+    }
+
+    .q-logo {
+      height: 20px; opacity: 1; margin-bottom: 20px;
+    }
+
+    .q-counter {
+      font-family: 'Inter', sans-serif;
+      font-size: 11px; font-weight: 500;
+      letter-spacing: 0.22em; text-transform: uppercase;
+      color: var(--silver);
+      margin-bottom: 10px;
+    }
+
+    .q-divider {
+      display: flex; align-items: center; gap: 10px;
+      width: 100%; max-width: 260px; margin-bottom: 24px;
+    }
+    .q-divider .line {
+      flex: 1; height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(184,190,212,0.4), transparent);
+    }
+    .q-divider .diamond {
+      width: 5px; height: 5px;
+      background: var(--silver);
+      transform: rotate(45deg);
+      opacity: 0.6;
+    }
+
+    .q-text {
+      font-family: 'RobotoSerif', serif;
+      font-size: clamp(15px, 2.2vw, 22px);
+      font-weight: 400;
+      line-height: 1.4;
+      letter-spacing: 0.02em;
+      color: #fff;
+      text-align: center;
+      text-shadow: 0 0 30px rgba(123,127,232,0.3);
+      margin-bottom: 32px;
+      max-width: 580px;
+    }
+
+    /* Answer options */
+    .answer-options {
+      display: flex; flex-direction: column; gap: 10px;
+      width: 100%; margin-bottom: 32px;
+    }
+
+    .answer-option {
+      display: flex; align-items: center; gap: 16px;
+      padding: 14px 18px;
+      background: rgba(13,13,42,0.7);
+      border: 1px solid rgba(123,127,232,0.18);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+      backdrop-filter: blur(4px);
+      text-align: left;
+    }
+
+    .answer-option:hover {
+      background: rgba(123,127,232,0.08);
+      border-color: rgba(123,127,232,0.4);
+      transform: translateX(3px);
+      box-shadow: 0 4px 20px rgba(123,127,232,0.15);
+    }
+
+    .answer-option.selected {
+      background: rgba(123,127,232,0.15);
+      border-color: var(--vel-primary);
+      box-shadow: 0 0 0 1px rgba(123,127,232,0.3), 0 4px 24px rgba(123,127,232,0.2);
+      transform: translateX(3px);
+    }
+
+    .answer-letter {
+      flex-shrink: 0;
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      border: 1px solid rgba(123,127,232,0.35);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'RobotoSerif', serif;
+      font-size: 12px; font-weight: 600;
+      color: var(--text-muted);
+      transition: background 0.2s, border-color 0.2s, color 0.2s;
+    }
+
+    .answer-option.selected .answer-letter {
+      background: var(--vel-primary);
+      border-color: var(--vel-primary);
+      color: #fff;
+    }
+
+    .answer-text {
+      font-size: 14px; font-weight: 400;
+      line-height: 1.5;
+      color: var(--text-muted);
+      transition: color 0.2s;
+    }
+
+    .answer-option.selected .answer-text {
+      color: var(--text);
+    }
+
+    /* Next button — shown after selection */
+    .btn-next {
+      position: relative;
+      font-family: 'RobotoSerif', serif;
+      font-size: 13px; font-weight: 600;
+      letter-spacing: 0.12em; text-transform: uppercase;
+      color: rgba(255,255,255,0.4);
+      background: rgba(123,127,232,0.08);
+      border: 1px solid rgba(123,127,232,0.2);
+      border-radius: 4px;
+      padding: 14px 40px;
+      cursor: not-allowed;
+      transition: all 0.3s ease;
+    }
+
+    .btn-next.ready {
+      color: #fff;
+      background: linear-gradient(135deg, var(--vel-primary) 0%, var(--vel-dark) 100%);
+      border-color: transparent;
+      cursor: pointer;
+      box-shadow: 0 4px 24px rgba(91,96,216,0.45);
+    }
+    .btn-next.ready:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(91,96,216,0.6);
+    }
+    .btn-next.ready:active { transform: translateY(0); }
+
+    .btn-back {
+      background: none; border: none;
+      color: var(--text-muted);
+      font-family: 'Inter', sans-serif;
+      font-size: 13px; cursor: pointer;
+      padding: 6px 4px;
+      transition: color 0.2s;
+      display: block; margin: 10px auto 0;
+    }
+    .btn-back:hover { color: var(--text); }
+
+    .btn-tooltip {
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(30, 30, 60, 0.95);
+      border: 1px solid rgba(123,127,232,0.4);
+      color: var(--vel-light);
+      font-size: 12px;
+      font-family: 'Inter', sans-serif;
+      white-space: nowrap;
+      padding: 6px 12px;
+      border-radius: 6px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .btn-tooltip::after {
+      content: '';
+      position: absolute;
+      top: 100%; left: 50%;
+      transform: translateX(-50%);
+      border: 5px solid transparent;
+      border-top-color: rgba(123,127,232,0.4);
+    }
+    .btn-tooltip.visible { opacity: 1; }
+
+    /* ── Email capture screen ── */
+    .email-screen {
+      display: flex; flex-direction: column; align-items: center;
+      text-align: center; max-width: 520px; width: 100%;
+    }
+    .email-screen .q-header { margin-bottom: 24px; }
+    .email-intro {
+      font-size: 14px; line-height: 1.8; color: var(--text-muted);
+      margin-bottom: 32px; max-width: 420px;
+    }
+    .email-intro strong { color: var(--text); }
+
+    /* HubSpot form overrides */
+    #hs-form-wrapper,
+    #hs-form-wrapper .hs-form,
+    .hs-form-iframe { background: transparent !important; border: none !important; }
+
+    .hs-form fieldset {
+      max-width: 100% !important;
+      border: none !important;
+      padding: 0 !important;
+      margin: 0 !important;
+    }
+    .hs-form .hs-form-field { margin-bottom: 0 !important; }
+    .hs-form label { display: none !important; }
+    .hs-form .hs-input,
+    .hs-form input[type="email"],
+    .hs-form input[type="text"] {
+      width: 100% !important;
+      background: rgba(13,13,42,0.8) !important;
+      border: 1px solid rgba(123,127,232,0.3) !important;
+      border-radius: 6px !important;
+      padding: 14px 18px !important;
+      font-family: 'Inter', sans-serif !important;
+      font-size: 14px !important;
+      color: var(--text) !important;
+      outline: none !important;
+      transition: border-color 0.2s !important;
+      box-shadow: none !important;
+      margin-bottom: 12px !important;
+      -webkit-appearance: none !important;
+    }
+    .hs-form .hs-input:focus,
+    .hs-form input[type="email"]:focus {
+      border-color: var(--vel-primary) !important;
+      box-shadow: 0 0 0 3px rgba(123,127,232,0.15) !important;
+    }
+    .hs-form input::placeholder { color: rgba(144,144,184,0.5) !important; }
+    .hs-form .hs-error-msgs,
+    .hs-form .hs-error-msg {
+      font-family: 'Inter', sans-serif !important;
+      font-size: 11px !important;
+      color: #f87171 !important;
+      list-style: none !important;
+      padding: 0 !important;
+      margin: -8px 0 8px !important;
+    }
+    .hs-form .actions { margin-top: 4px !important; }
+    .hs-form input[type="submit"],
+    .hs-form .hs-button {
+      width: 100% !important;
+      font-family: 'RobotoSerif', serif !important;
+      font-size: 13px !important;
+      font-weight: 600 !important;
+      letter-spacing: 0.12em !important;
+      text-transform: uppercase !important;
+      color: #fff !important;
+      background: linear-gradient(135deg, var(--vel-primary) 0%, var(--vel-dark) 100%) !important;
+      border: none !important;
+      border-radius: 4px !important;
+      padding: 15px 40px !important;
+      cursor: pointer !important;
+      transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+      box-shadow: 0 4px 24px rgba(91,96,216,0.45) !important;
+      -webkit-appearance: none !important;
+    }
+    .hs-form input[type="submit"]:hover,
+    .hs-form .hs-button:hover {
+      transform: translateY(-2px) !important;
+      box-shadow: 0 8px 30px rgba(91,96,216,0.6) !important;
+    }
+    /* Hide HubSpot branding / GDPR boilerplate if present */
+    .hs-form .hs_recaptcha,
+    .hs-form .legal-consent-container,
+    .hs-richtext.hs-main-font-element { display: none !important; }
+
+    /* ── Multi-select ── */
+    .answer-option.multi-disabled {
+      opacity: 0.4;
+      pointer-events: none;
+    }
+    .answer-option .rank-badge {
+      flex-shrink: 0;
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      background: var(--vel-primary);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'RobotoSerif', serif;
+      font-size: 13px; font-weight: 700;
+      color: #fff;
+    }
+    .q-instruction {
+      font-size: 11px; font-weight: 500;
+      letter-spacing: 0.15em; text-transform: uppercase;
+      color: var(--silver);
+      opacity: 0.7;
+      margin-bottom: 20px;
+    }
+
+    /* ── Ranking question ── */
+    .rank-options {
+      display: flex; flex-direction: column; gap: 10px;
+      width: 100%; margin-bottom: 32px;
+    }
+    .rank-option {
+      display: flex; align-items: center; gap: 14px;
+      padding: 14px 18px;
+      background: rgba(13,13,42,0.7);
+      border: 1px solid rgba(123,127,232,0.18);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+      backdrop-filter: blur(4px);
+      text-align: left;
+    }
+    .rank-option:hover:not(.rank-locked) {
+      background: rgba(123,127,232,0.08);
+      border-color: rgba(123,127,232,0.35);
+      transform: translateX(3px);
+    }
+    .rank-option.ranked {
+      background: rgba(123,127,232,0.12);
+      border-color: var(--vel-primary);
+      box-shadow: 0 0 0 1px rgba(123,127,232,0.25), 0 4px 20px rgba(123,127,232,0.15);
+      transform: translateX(3px);
+    }
+    .rank-number {
+      flex-shrink: 0;
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      border: 1px solid rgba(123,127,232,0.35);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'RobotoSerif', serif;
+      font-size: 13px; font-weight: 700;
+      color: var(--text-muted);
+      transition: all 0.2s;
+    }
+    .rank-option.ranked .rank-number {
+      background: var(--vel-primary);
+      border-color: var(--vel-primary);
+      color: #fff;
+    }
+    .rank-text {
+      font-size: 14px; color: var(--text-muted);
+      transition: color 0.2s;
+    }
+    .rank-option.ranked .rank-text { color: var(--text); }
+
+    /* ── Results screen ── */
+    .results-container {
+      display: flex; flex-direction: column; align-items: center;
+      text-align: center; max-width: 980px; width: 100%;
+      padding: 36px 20px 48px;
+    }
+
+    .results-columns {
+      display: grid;
+      grid-template-columns: 1fr 2.2fr;
+      gap: 28px;
+      width: 100%;
+      margin-bottom: 8px;
+      align-items: start;
+    }
+
+    .results-left {
+      display: flex; flex-direction: column; align-items: center;
+    }
+
+    .results-reveal-label {
+      font-family: 'RobotoSerif', serif;
+      font-size: clamp(22px, 3vw, 36px);
+      color: #fff;
+      margin-bottom: 22px;
+      line-height: 1.3;
+      text-align: center;
+      text-shadow: 0 0 30px rgba(123,127,232,0.4);
+    }
+
+    .tarot-result-card {
+      width: 100%;
+      max-width: 230px;
+      border-radius: 10px;
+      border: 1px solid rgba(184,190,212,0.3);
+      box-shadow: 0 8px 40px rgba(91,96,216,0.35), 0 0 0 1px rgba(123,127,232,0.15);
+      display: block;
+      animation: cardFloat 6s ease-in-out infinite;
+    }
+    @keyframes cardFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .results-right {
+      text-align: left;
+      padding-top: 4px;
+    }
+
+    .archetype-name {
+      font-family: 'RobotoSerif', serif;
+      font-size: clamp(16px, 2vw, 22px);
+      font-weight: 400; color: var(--vel-light);
+      margin-bottom: 20px;
+    }
+
+    /* Strength/Future + Edge grid */
+    .results-meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-bottom: 28px;
+      align-items: start;
+    }
+    .meta-col-left { display: flex; flex-direction: column; gap: 20px; }
+    .meta-col-right { }
+    .meta-block { }
+    .meta-heading {
+      font-family: 'RobotoSerif', serif;
+      font-size: clamp(14px, 1.6vw, 18px);
+      color: var(--text);
+      margin-bottom: 6px;
+      line-height: 1.2;
+    }
+    .meta-value {
+      font-size: 13px; line-height: 1.7;
+      color: var(--text-muted);
+    }
+
+    .results-edge-label { display: none; }
+
+    .results-bullets {
+      list-style: none; padding: 0; margin: 8px 0 0;
+    }
+    .results-bullets li {
+      font-size: 13px; line-height: 1.75;
+      color: var(--text-muted);
+      padding-left: 22px; position: relative;
+      margin-bottom: 10px;
+    }
+    .results-bullets li::before {
+      content: '\2736';
+      position: absolute; left: 0; top: 2px;
+      color: var(--vel-primary); font-size: 10px;
+    }
+
+    .results-body {
+      font-size: 13px;
+      line-height: 1.85;
+      color: var(--vel-light);
+      opacity: 0.75;
+    }
+    .results-body p { margin-bottom: 10px; }
+    .results-body p:last-child { margin-bottom: 28px; }
+
+    .results-bottom {
+      width: 100%; text-align: center;
+    }
+
+    .results-callout-bar {
+      margin-top: 28px;
+      padding: 16px 24px;
+      border: 1px solid rgba(123,127,232,0.4);
+      border-radius: 8px;
+      background: rgba(123,127,232,0.08);
+      text-align: center;
+    }
+    .results-callout {
+      font-family: 'RobotoSerif', serif;
+      font-size: clamp(16px, 1.8vw, 20px);
+      color: var(--vel-light);
+    }
+
+    .results-ps {
+      font-size: 13px; line-height: 1.8;
+      color: var(--text-muted);
+      font-style: italic;
+      margin: 20px auto;
+      max-width: 560px;
+      text-align: center;
+    }
+
+    .btn-restart {
+      background: none;
+      border: 1px solid rgba(123,127,232,0.3);
+      color: var(--text-muted);
+      font-family: 'RobotoSerif', serif;
+      font-size: 11px; letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 10px 24px; border-radius: 4px;
+      cursor: pointer; margin-top: 8px;
+      transition: border-color 0.2s, color 0.2s;
+    }
+    .btn-restart:hover { border-color: var(--vel-primary); color: var(--text); }
+
+    @media (max-width: 680px) {
+      .results-columns { grid-template-columns: 1fr; gap: 28px; }
+      .results-right { text-align: center; }
+      .results-bullets li { text-align: left; }
+      .results-container { padding: 24px 20px 40px; }
+    }
+
+    /* Responsive */
+    @media (max-height: 700px) {
+      .card-spread { margin-bottom: 18px; }
+      .body-text { margin-bottom: 22px; }
+      .opening-title { font-size: clamp(18px, 3.5vw, 32px); }
+      .q-text { margin-bottom: 20px; }
+      .answer-options { gap: 7px; margin-bottom: 20px; }
+      .answer-option { padding: 11px 16px; }
+    }
+
+    @media (max-width: 480px) {
+      .corner-ornament { width: 70px; height: 70px; }
+      .tarot-card-mini { width: 52px; height: 84px; }
+      .q-text { font-size: 15px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Canvas starfield -->
+<canvas id="starfield"></canvas>
+
+<!-- Geometric tarot overlay -->
+<div class="tarot-bg"></div>
+
+<!-- Floating orbs -->
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+
+<!-- Corner ornaments -->
+<div class="corner-ornament corner-tl">
+  <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M10 10 L50 10 M10 10 L10 50" stroke="#B8BED4" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M20 20 L45 20 M20 20 L20 45" stroke="#7B7FE8" stroke-width="1" stroke-linecap="round"/>
+    <circle cx="10" cy="10" r="3" fill="#B8BED4" opacity="0.8"/>
+    <circle cx="50" cy="10" r="1.5" fill="#B8BED4" opacity="0.5"/>
+    <circle cx="10" cy="50" r="1.5" fill="#B8BED4" opacity="0.5"/>
+    <path d="M30 30 L40 30 L35 22 Z" fill="none" stroke="#7B7FE8" stroke-width="0.8" opacity="0.6"/>
+    <path d="M32 38 Q35 42 38 38" stroke="#B8BED4" stroke-width="0.8" fill="none" opacity="0.4"/>
+  </svg>
+</div>
+<div class="corner-ornament corner-tr">
+  <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M10 10 L50 10 M10 10 L10 50" stroke="#B8BED4" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M20 20 L45 20 M20 20 L20 45" stroke="#7B7FE8" stroke-width="1" stroke-linecap="round"/>
+    <circle cx="10" cy="10" r="3" fill="#B8BED4" opacity="0.8"/>
+    <circle cx="50" cy="10" r="1.5" fill="#B8BED4" opacity="0.5"/>
+    <circle cx="10" cy="50" r="1.5" fill="#B8BED4" opacity="0.5"/>
+    <path d="M30 30 L40 30 L35 22 Z" fill="none" stroke="#7B7FE8" stroke-width="0.8" opacity="0.6"/>
+  </svg>
+</div>
+<div class="corner-ornament corner-bl">
+  <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M10 10 L50 10 M10 10 L10 50" stroke="#B8BED4" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M20 20 L45 20 M20 20 L20 45" stroke="#7B7FE8" stroke-width="1" stroke-linecap="round"/>
+    <circle cx="10" cy="10" r="3" fill="#B8BED4" opacity="0.8"/>
+    <circle cx="50" cy="10" r="1.5" fill="#B8BED4" opacity="0.5"/>
+    <circle cx="10" cy="50" r="1.5" fill="#B8BED4" opacity="0.5"/>
+    <path d="M30 30 L40 30 L35 22 Z" fill="none" stroke="#7B7FE8" stroke-width="0.8" opacity="0.6"/>
+  </svg>
+</div>
+<div class="corner-ornament corner-br">
+  <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M10 10 L50 10 M10 10 L10 50" stroke="#B8BED4" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M20 20 L45 20 M20 20 L20 45" stroke="#7B7FE8" stroke-width="1" stroke-linecap="round"/>
+    <circle cx="10" cy="10" r="3" fill="#B8BED4" opacity="0.8"/>
+    <circle cx="50" cy="10" r="1.5" fill="#B8BED4" opacity="0.5"/>
+    <circle cx="10" cy="50" r="1.5" fill="#B8BED4" opacity="0.5"/>
+    <path d="M30 30 L40 30 L35 22 Z" fill="none" stroke="#7B7FE8" stroke-width="0.8" opacity="0.6"/>
+  </svg>
+</div>
+
+<!-- Progress bar -->
+<div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+<!-- App -->
+<div id="app">
+
+  <!-- Screen 0: Opening -->
+  <div class="screen active" id="screen-opening">
+    <div class="opening-container">
+
+      <a href="https://www.velaris.io" target="_blank" rel="noopener"><img src="velaris-wordmark-white_horizontal@3x.png" alt="Velaris" style="height:28px; opacity:1; margin-bottom:20px;" /></a>
+
+      <div class="divider-ornament">
+        <div class="line"></div>
+        <div class="diamond"></div>
+        <div class="line"></div>
+      </div>
+
+      <h1 class="opening-title">The Customer Success<br>Tarot Reading</h1>
+      <p class="opening-subtitle">Your AI future is written in the cards.</p>
+
+      <!-- Mini card spread -->
+      <div class="card-spread">
+        <div class="tarot-card-mini">
+          <div class="card-symbol">✦</div>
+          <div class="card-glow-line"></div>
+        </div>
+        <div class="tarot-card-mini">
+          <div class="card-symbol">◈</div>
+          <div class="card-glow-line"></div>
+        </div>
+        <div class="tarot-card-mini">
+          <div class="card-symbol">✦</div>
+          <div class="card-glow-line"></div>
+        </div>
+      </div>
+
+      <p class="body-text">
+        Pull your cards. Answer a few questions. Walk away with a <strong>personalized reading on your AI readiness</strong>, and how to prepare for the AI future.
+      </p>
+
+      <button class="btn-primary" onclick="beginReading()">Begin my reading</button>
+      <p class="disclaimer">Takes 2 minutes. No crystal ball required.</p>
+
+    </div>
+  </div>
+
+  <!-- Q1 -->
+  <div class="screen" id="screen-q1">
+    <div class="question-screen">
+      <div class="q-header">
+        <a href="https://www.velaris.io" target="_blank" rel="noopener"><img src="velaris-wordmark-white_horizontal@3x.png" class="q-logo" alt="Velaris" /></a>
+        <div class="q-counter">Question 1 of 8</div>
+        <div class="q-divider"><div class="line"></div><div class="diamond"></div><div class="line"></div></div>
+      </div>
+      <p class="q-text">If you had an extra hour in your workday, where would you spend it?</p>
+      <div class="answer-options" id="q1-options">
+        <div class="answer-option" data-q="1" data-val="TB" onclick="selectSingle(this,'q1-options')">
+          <div class="answer-letter">A</div>
+          <div class="answer-text">Talking to customers or strengthening relationships.</div>
+        </div>
+        <div class="answer-option" data-q="1" data-val="ED" onclick="selectSingle(this,'q1-options')">
+          <div class="answer-letter">B</div>
+          <div class="answer-text">Researching new AI tools that can help me work faster.</div>
+        </div>
+        <div class="answer-option" data-q="1" data-val="SA" onclick="selectSingle(this,'q1-options')">
+          <div class="answer-letter">C</div>
+          <div class="answer-text">Improving or refining internal processes.</div>
+        </div>
+        <div class="answer-option" data-q="1" data-val="IS" onclick="selectSingle(this,'q1-options')">
+          <div class="answer-letter">D</div>
+          <div class="answer-text">Analyzing data and spotting patterns.</div>
+        </div>
+        <div class="answer-option" data-q="1" data-val="AO" onclick="selectSingle(this,'q1-options')">
+          <div class="answer-letter">E</div>
+          <div class="answer-text">Building automations so things run without you.</div>
+        </div>
+      </div>
+      <button class="btn-next" id="btn-q1" onclick="nextQuestion(1)">Next question →</button>
+    </div>
+  </div>
+
+  <!-- Q2 -->
+  <div class="screen" id="screen-q2">
+    <div class="question-screen">
+      <div class="q-header">
+        <a href="https://www.velaris.io" target="_blank" rel="noopener"><img src="velaris-wordmark-white_horizontal@3x.png" class="q-logo" alt="Velaris" /></a>
+        <div class="q-counter">Question 2 of 8</div>
+        <div class="q-divider"><div class="line"></div><div class="diamond"></div><div class="line"></div></div>
+      </div>
+      <p class="q-text">Which best describes your current stage of AI usage?</p>
+      <div class="answer-options" id="q2-options">
+        <div class="answer-option" data-q="2" data-val="TB" onclick="selectSingle(this,'q2-options')">
+          <div class="answer-letter">A</div>
+          <div class="answer-text">No real AI usage yet.</div>
+        </div>
+        <div class="answer-option" data-q="2" data-val="ED" onclick="selectSingle(this,'q2-options')">
+          <div class="answer-letter">B</div>
+          <div class="answer-text">Used ad hoc for individual productivity.</div>
+        </div>
+        <div class="answer-option" data-q="2" data-val="SA" onclick="selectSingle(this,'q2-options')">
+          <div class="answer-letter">C</div>
+          <div class="answer-text">Built into a few structured workflows.</div>
+        </div>
+        <div class="answer-option" data-q="2" data-val="IS" onclick="selectSingle(this,'q2-options')">
+          <div class="answer-letter">D</div>
+          <div class="answer-text">Used to inform decisions and strategy.</div>
+        </div>
+        <div class="answer-option" data-q="2" data-val="AO" onclick="selectSingle(this,'q2-options')">
+          <div class="answer-letter">E</div>
+          <div class="answer-text">Driving automated actions across the lifecycle.</div>
+        </div>
+      </div>
+      <button class="btn-next" id="btn-q2" onclick="nextQuestion(2)">Next question →</button>
+      <button class="btn-back" onclick="goBack(2)">← Back</button>
+    </div>
+  </div>
+
+  <!-- Q3 -->
+  <div class="screen" id="screen-q3">
+    <div class="question-screen">
+      <div class="q-header">
+        <a href="https://www.velaris.io" target="_blank" rel="noopener"><img src="velaris-wordmark-white_horizontal@3x.png" class="q-logo" alt="Velaris" /></a>
+        <div class="q-counter">Question 3 of 8</div>
+        <div class="q-divider"><div class="line"></div><div class="diamond"></div><div class="line"></div></div>
+      </div>
+      <p class="q-text">What feels like your biggest strength?</p>
+      <div class="answer-options" id="q3-options">
+        <div class="answer-option" data-q="3" data-val="TB" onclick="selectSingle(this,'q3-options')">
+          <div class="answer-letter">A</div>
+          <div class="answer-text">Deep stakeholder trust.</div>
+        </div>
+        <div class="answer-option" data-q="3" data-val="ED" onclick="selectSingle(this,'q3-options')">
+          <div class="answer-letter">B</div>
+          <div class="answer-text">Moving quickly and eliminating admin work.</div>
+        </div>
+        <div class="answer-option" data-q="3" data-val="SA" onclick="selectSingle(this,'q3-options')">
+          <div class="answer-letter">C</div>
+          <div class="answer-text">Creating structure and repeatability.</div>
+        </div>
+        <div class="answer-option" data-q="3" data-val="IS" onclick="selectSingle(this,'q3-options')">
+          <div class="answer-letter">D</div>
+          <div class="answer-text">Seeing patterns before others do.</div>
+        </div>
+        <div class="answer-option" data-q="3" data-val="AO" onclick="selectSingle(this,'q3-options')">
+          <div class="answer-letter">E</div>
+          <div class="answer-text">Scaling impact beyond manual effort.</div>
+        </div>
+      </div>
+      <button class="btn-next" id="btn-q3" onclick="nextQuestion(3)">Next question →</button>
+      <button class="btn-back" onclick="goBack(3)">← Back</button>
+    </div>
+  </div>
+
+  <!-- Q4 — Multi-select (up to 2) -->
+  <div class="screen" id="screen-q4">
+    <div class="question-screen">
+      <div class="q-header">
+        <a href="https://www.velaris.io" target="_blank" rel="noopener"><img src="velaris-wordmark-white_horizontal@3x.png" class="q-logo" alt="Velaris" /></a>
+        <div class="q-counter">Question 4 of 8</div>
+        <div class="q-divider"><div class="line"></div><div class="diamond"></div><div class="line"></div></div>
+      </div>
+      <p class="q-text">When something feels "off" with an account, what do you do first?</p>
+      <p class="q-instruction">Select up to 2</p>
+      <div class="answer-options" id="q4-options">
+        <div class="answer-option" data-q="4" data-val="TB" onclick="selectMulti(this,'q4-options',2)">
+          <div class="answer-letter">A</div>
+          <div class="answer-text">Reach out to stakeholders directly.</div>
+        </div>
+        <div class="answer-option" data-q="4" data-val="ED" onclick="selectMulti(this,'q4-options',2)">
+          <div class="answer-letter">B</div>
+          <div class="answer-text">Pull summaries or notes to review context.</div>
+        </div>
+        <div class="answer-option" data-q="4" data-val="SA" onclick="selectMulti(this,'q4-options',2)">
+          <div class="answer-letter">C</div>
+          <div class="answer-text">Review against a structured health framework.</div>
+        </div>
+        <div class="answer-option" data-q="4" data-val="IS" onclick="selectMulti(this,'q4-options',2)">
+          <div class="answer-letter">D</div>
+          <div class="answer-text">Analyze signal shifts and usage patterns.</div>
+        </div>
+        <div class="answer-option" data-q="4" data-val="AO" onclick="selectMulti(this,'q4-options',2)">
+          <div class="answer-letter">E</div>
+          <div class="answer-text">Ask an AI agent what's wrong.</div>
+        </div>
+      </div>
+      <button class="btn-next" id="btn-q4" onclick="nextQuestion(4)">Next question →</button>
+      <button class="btn-back" onclick="goBack(4)">← Back</button>
+    </div>
+  </div>
+
+  <!-- Q5 -->
+  <div class="screen" id="screen-q5">
+    <div class="question-screen">
+      <div class="q-header">
+        <a href="https://www.velaris.io" target="_blank" rel="noopener"><img src="velaris-wordmark-white_horizontal@3x.png" class="q-logo" alt="Velaris" /></a>
+        <div class="q-counter">Question 5 of 8</div>
+        <div class="q-divider"><div class="line"></div><div class="diamond"></div><div class="line"></div></div>
+      </div>
+      <p class="q-text">Which best describes how your team manages and acts on customer data today?</p>
+      <div class="answer-options" id="q5-options">
+        <div class="answer-option" data-q="5" data-val="TB" onclick="selectSingle(this,'q5-options')">
+          <div class="answer-letter">A</div>
+          <div class="answer-text">We rely on spreadsheets, notes, and memory — no structured data systems or automations.</div>
+        </div>
+        <div class="answer-option" data-q="5" data-val="ED" onclick="selectSingle(this,'q5-options')">
+          <div class="answer-letter">B</div>
+          <div class="answer-text">Data exists, but is fragmented across tools, making it difficult to act on.</div>
+        </div>
+        <div class="answer-option" data-q="5" data-val="SA" onclick="selectSingle(this,'q5-options')">
+          <div class="answer-letter">C</div>
+          <div class="answer-text">Data is collected in a single system, but acting on it is difficult due to lack of reliability.</div>
+        </div>
+        <div class="answer-option" data-q="5" data-val="IS" onclick="selectSingle(this,'q5-options')">
+          <div class="answer-letter">D</div>
+          <div class="answer-text">Data is collected in a single system and provides reliable signals and insights, but action is still mostly manual.</div>
+        </div>
+        <div class="answer-option" data-q="5" data-val="AO" onclick="selectSingle(this,'q5-options')">
+          <div class="answer-letter">E</div>
+          <div class="answer-text">Data is unified and actively drives signals, automations, or agent-led actions.</div>
+        </div>
+      </div>
+      <button class="btn-next" id="btn-q5" onclick="nextQuestion(5)">Next question →</button>
+      <button class="btn-back" onclick="goBack(5)">← Back</button>
+    </div>
+  </div>
+
+  <!-- Q6 -->
+  <div class="screen" id="screen-q6">
+    <div class="question-screen">
+      <div class="q-header">
+        <a href="https://www.velaris.io" target="_blank" rel="noopener"><img src="velaris-wordmark-white_horizontal@3x.png" class="q-logo" alt="Velaris" /></a>
+        <div class="q-counter">Question 6 of 8</div>
+        <div class="q-divider"><div class="line"></div><div class="diamond"></div><div class="line"></div></div>
+      </div>
+      <p class="q-text">What drives the most impact for your team today?</p>
+      <div class="answer-options" id="q6-options">
+        <div class="answer-option" data-q="6" data-val="TB" onclick="selectSingle(this,'q6-options')">
+          <div class="answer-letter">A</div>
+          <div class="answer-text">The strength of customer relationships.</div>
+        </div>
+        <div class="answer-option" data-q="6" data-val="ED" onclick="selectSingle(this,'q6-options')">
+          <div class="answer-letter">B</div>
+          <div class="answer-text">How effectively we use AI to move faster.</div>
+        </div>
+        <div class="answer-option" data-q="6" data-val="SA" onclick="selectSingle(this,'q6-options')">
+          <div class="answer-letter">C</div>
+          <div class="answer-text">The processes and systems we follow.</div>
+        </div>
+        <div class="answer-option" data-q="6" data-val="IS" onclick="selectSingle(this,'q6-options')">
+          <div class="answer-letter">D</div>
+          <div class="answer-text">The insights we get from customer data.</div>
+        </div>
+        <div class="answer-option" data-q="6" data-val="AO" onclick="selectSingle(this,'q6-options')">
+          <div class="answer-letter">E</div>
+          <div class="answer-text">The automations we've put in place.</div>
+        </div>
+      </div>
+      <button class="btn-next" id="btn-q6" onclick="nextQuestion(6)">Next question →</button>
+      <button class="btn-back" onclick="goBack(6)">← Back</button>
+    </div>
+  </div>
+
+  <!-- Q7 -->
+  <div class="screen" id="screen-q7">
+    <div class="question-screen">
+      <div class="q-header">
+        <a href="https://www.velaris.io" target="_blank" rel="noopener"><img src="velaris-wordmark-white_horizontal@3x.png" class="q-logo" alt="Velaris" /></a>
+        <div class="q-counter">Question 7 of 8</div>
+        <div class="q-divider"><div class="line"></div><div class="diamond"></div><div class="line"></div></div>
+      </div>
+      <p class="q-text">You believe that the winning trait of a superstar CSM in 2026 is...</p>
+      <div class="answer-options" id="q7-options">
+        <div class="answer-option" data-q="7" data-val="TB" onclick="selectSingle(this,'q7-options')">
+          <div class="answer-letter">A</div>
+          <div class="answer-text">Building deep trust and becoming a true partner to customers.</div>
+        </div>
+        <div class="answer-option" data-q="7" data-val="ED" onclick="selectSingle(this,'q7-options')">
+          <div class="answer-letter">B</div>
+          <div class="answer-text">Moving quickly, reducing friction, and getting more done with less effort.</div>
+        </div>
+        <div class="answer-option" data-q="7" data-val="SA" onclick="selectSingle(this,'q7-options')">
+          <div class="answer-letter">C</div>
+          <div class="answer-text">Creating structured, repeatable processes that anyone can follow.</div>
+        </div>
+        <div class="answer-option" data-q="7" data-val="IS" onclick="selectSingle(this,'q7-options')">
+          <div class="answer-letter">D</div>
+          <div class="answer-text">Anticipating customer needs through signals and data.</div>
+        </div>
+        <div class="answer-option" data-q="7" data-val="AO" onclick="selectSingle(this,'q7-options')">
+          <div class="answer-letter">E</div>
+          <div class="answer-text">Designing systems that scale impact beyond what any individual can do.</div>
+        </div>
+      </div>
+      <button class="btn-next" id="btn-q7" onclick="nextQuestion(7)">Next question →</button>
+      <button class="btn-back" onclick="goBack(7)">← Back</button>
+    </div>
+  </div>
+
+  <!-- Q8 — Ranking (top 3) -->
+  <div class="screen" id="screen-q8">
+    <div class="question-screen">
+      <div class="q-header">
+        <a href="https://www.velaris.io" target="_blank" rel="noopener"><img src="velaris-wordmark-white_horizontal@3x.png" class="q-logo" alt="Velaris" /></a>
+        <div class="q-counter">Question 8 of 8</div>
+        <div class="q-divider"><div class="line"></div><div class="diamond"></div><div class="line"></div></div>
+      </div>
+      <p class="q-text">Rank your top 3 CS priorities.</p>
+      <p class="q-instruction">Select in order of importance</p>
+      <div class="rank-options" id="q8-options">
+        <div class="rank-option" data-q="8" data-val="TB" onclick="selectRank(this,'q8-options',3)">
+          <div class="rank-number">–</div>
+          <div class="rank-text">Strengthening customer relationships and long-term loyalty</div>
+        </div>
+        <div class="rank-option" data-q="8" data-val="ED" onclick="selectRank(this,'q8-options',3)">
+          <div class="rank-number">–</div>
+          <div class="rank-text">Getting more done with less time and effort</div>
+        </div>
+        <div class="rank-option" data-q="8" data-val="SA" onclick="selectRank(this,'q8-options',3)">
+          <div class="rank-number">–</div>
+          <div class="rank-text">Standardizing how we manage customers across the lifecycle</div>
+        </div>
+        <div class="rank-option" data-q="8" data-val="IS" onclick="selectRank(this,'q8-options',3)">
+          <div class="rank-number">–</div>
+          <div class="rank-text">Spotting churn risk and growth opportunities sooner</div>
+        </div>
+        <div class="rank-option" data-q="8" data-val="AO" onclick="selectRank(this,'q8-options',3)">
+          <div class="rank-number">–</div>
+          <div class="rank-text">Increasing coverage without adding more people</div>
+        </div>
+      </div>
+      <button class="btn-next" id="btn-q8" onclick="nextQuestion(8)" onmouseenter="showQ8Tooltip()" onmouseleave="hideQ8Tooltip()">Reveal my reading →<span class="btn-tooltip" id="tooltip-q8">3 picks required to proceed</span></button>
+      <button class="btn-back" onclick="goBack(8)">← Back</button>
+    </div>
+  </div>
+
+  <!-- Email capture -->
+  <div class="screen" id="screen-email">
+    <div class="email-screen">
+      <div class="q-header">
+        <a href="https://www.velaris.io" target="_blank" rel="noopener"><img src="velaris-wordmark-white_horizontal@3x.png" class="q-logo" alt="Velaris" /></a>
+        <div class="q-counter">Almost there</div>
+        <div class="q-divider"><div class="line"></div><div class="diamond"></div><div class="line"></div></div>
+      </div>
+      <p class="q-text" style="margin-bottom:12px;">Your reading is ready.</p>
+      <p class="email-intro">Enter your email to reveal your <strong>personalized archetype</strong> and AI readiness reading.</p>
+      <div style="width:100%;">
+        <input
+          type="text"
+          id="firstname-input"
+          placeholder="First name"
+          autocomplete="given-name"
+          style="
+            width:100%; background:rgba(13,13,42,0.8);
+            border:1px solid rgba(123,127,232,0.3); border-radius:6px;
+            padding:14px 18px; font-family:'Inter',sans-serif; font-size:14px;
+            color:#E8E8F5; outline:none; margin-bottom:12px; display:block;
+            transition:border-color 0.2s, box-shadow 0.2s;
+          "
+          onfocus="this.style.borderColor='var(--vel-primary)'; this.style.boxShadow='0 0 0 3px rgba(123,127,232,0.15)'"
+          onblur="this.style.borderColor='rgba(123,127,232,0.3)'; this.style.boxShadow='none'"
+          onkeydown="if(event.key==='Enter'){event.preventDefault(); document.getElementById('email-input').focus();}"
+        />
+        <p id="firstname-error" style="font-size:12px; color:#f87171; margin:-4px 0 10px; display:none;">Please enter your first name.</p>
+        <input
+          type="email"
+          id="email-input"
+          placeholder="your@email.com"
+          autocomplete="email"
+          style="
+            width:100%; background:rgba(13,13,42,0.8);
+            border:1px solid rgba(123,127,232,0.3); border-radius:6px;
+            padding:14px 18px; font-family:'Inter',sans-serif; font-size:14px;
+            color:#E8E8F5; outline:none; margin-bottom:12px; display:block;
+            transition:border-color 0.2s, box-shadow 0.2s;
+          "
+          onfocus="this.style.borderColor='var(--vel-primary)'; this.style.boxShadow='0 0 0 3px rgba(123,127,232,0.15)'"
+          onblur="this.style.borderColor='rgba(123,127,232,0.3)'; this.style.boxShadow='none'"
+          onkeydown="if(event.key==='Enter'){event.preventDefault(); submitEmail();}"
+        />
+        <p id="email-error" style="font-size:12px; color:#f87171; margin:-4px 0 10px; display:none;">Please enter a valid email address.</p>
+        <button class="btn-primary" style="width:100%; margin-bottom:0;" onclick="submitEmail()">Reveal my reading →</button>
+        <button class="btn-back" onclick="goBackFromEmail()">← Back</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div class="screen" id="screen-results" style="overflow-y:auto; justify-content:flex-start; padding-top:40px;">
+    <div class="results-container" id="results-content">
+      <!-- Populated by JS -->
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // ── Starfield canvas ──────────────────────────────────────────
+  (function() {
+    const canvas = document.getElementById('starfield');
+    const ctx = canvas.getContext('2d');
+    let stars = [];
+    let W, H;
+
+    function resize() {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+    }
+
+    function initStars() {
+      stars = [];
+      const count = Math.floor((W * H) / 4000);
+      for (let i = 0; i < count; i++) {
+        stars.push({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          r: Math.random() * 1.2 + 0.2,
+          op: Math.random() * 0.6 + 0.1,
+          speed: Math.random() * 0.3 + 0.05,
+          twinkleSpeed: Math.random() * 0.02 + 0.005,
+          twinklePhase: Math.random() * Math.PI * 2,
+          gold: Math.random() < 0.08
+        });
+      }
+    }
+
+    let frame = 0;
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      frame += 0.5;
+      stars.forEach(s => {
+        s.twinklePhase += s.twinkleSpeed;
+        const opacity = s.op * (0.5 + 0.5 * Math.sin(s.twinklePhase));
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = s.gold
+          ? `rgba(184,190,212,${opacity})`
+          : `rgba(180,185,255,${opacity})`;
+        ctx.fill();
+        // slow drift
+        s.y += s.speed * 0.1;
+        if (s.y > H) { s.y = 0; s.x = Math.random() * W; }
+      });
+      requestAnimationFrame(draw);
+    }
+
+    resize();
+    initStars();
+    draw();
+    window.addEventListener('resize', () => { resize(); initStars(); });
+  })();
+
+  let currentPrimary = null;
+
+  // ── Screen navigation ────────────────────────────────────────
+  function transitionTo(targetId) {
+    const current = document.querySelector('.screen.active');
+    const target = document.getElementById(targetId);
+    if (!target || current === target) return;
+    current.classList.add('exit');
+    setTimeout(() => {
+      current.classList.remove('active', 'exit');
+      target.classList.add('active');
+      target.scrollTop = 0;
+    }, 420);
+  }
+
+  function beginReading() {
+    updateProgress(1);
+    transitionTo('screen-q1');
+  }
+
+  // ── Scores ───────────────────────────────────────────────────
+  let userFirstName = '';
+  let userEmail = '';
+  const SHEET_URL = 'https://script.google.com/macros/s/AKfycbyCN_LX-tZ2YoVWZck_ioomM-wx3fFj6ebh9csB9RL2-4PdH0kknPwPasGBlEo37qb1sg/exec';
+  const answers = {};
+  const scores = { TB: 0, ED: 0, SA: 0, IS: 0, AO: 0 };
+  // Track AO single-select wins and AO rank-top2 for consistency rule
+  let aoWeightedCount = 0; // AO picks in weighted questions Q1, Q3, Q7
+  let aoRankTop2 = false;  // AO ranked 1st or 2nd in Q8
+  let q8Rank1 = null;      // archetype val that got rank 1 in Q8
+  let q8Rank2 = null;      // archetype val that got rank 2 in Q8
+  const weightedCounts = { TB: 0, ED: 0, SA: 0, IS: 0, AO: 0 }; // +3 selections
+
+  // ── Single-select ────────────────────────────────────────────
+  function selectSingle(el, groupId) {
+    const group = document.getElementById(groupId);
+    group.querySelectorAll('.answer-option').forEach(o => o.classList.remove('selected'));
+    el.classList.add('selected');
+    const qNum = el.dataset.q;
+    const btn = document.getElementById('btn-q' + qNum);
+    btn.classList.add('ready');
+  }
+
+  // ── Multi-select ─────────────────────────────────────────────
+  function selectMulti(el, groupId, max) {
+    const group = document.getElementById(groupId);
+    if (el.classList.contains('selected')) {
+      el.classList.remove('selected');
+      // re-enable all
+      group.querySelectorAll('.answer-option').forEach(o => o.classList.remove('multi-disabled'));
+    } else {
+      const selected = group.querySelectorAll('.answer-option.selected');
+      if (selected.length >= max) return;
+      el.classList.add('selected');
+      if (selected.length + 1 >= max) {
+        group.querySelectorAll('.answer-option:not(.selected)').forEach(o => o.classList.add('multi-disabled'));
+      }
+    }
+    const qNum = el.dataset.q;
+    const btn = document.getElementById('btn-q' + qNum);
+    const anySelected = group.querySelectorAll('.answer-option.selected').length > 0;
+    btn.classList.toggle('ready', anySelected);
+  }
+
+  // ── Q8 tooltip on hover ───────────────────────────────────────
+  function showQ8Tooltip() {
+    const btn = document.getElementById('btn-q8');
+    if (!btn.classList.contains('ready')) {
+      document.getElementById('tooltip-q8').classList.add('visible');
+    }
+  }
+  function hideQ8Tooltip() {
+    document.getElementById('tooltip-q8').classList.remove('visible');
+  }
+
+  // ── Ranking ───────────────────────────────────────────────────
+  function selectRank(el, groupId, max) {
+    const group = document.getElementById(groupId);
+    const val = el.dataset.val;
+
+    if (el.classList.contains('ranked')) {
+      // Deselect: remove this item and re-number
+      const rankNum = parseInt(el.querySelector('.rank-number').textContent);
+      el.classList.remove('ranked');
+      el.querySelector('.rank-number').textContent = '–';
+      // shift down numbers above this rank
+      group.querySelectorAll('.rank-option.ranked').forEach(o => {
+        const n = parseInt(o.querySelector('.rank-number').textContent);
+        if (n > rankNum) o.querySelector('.rank-number').textContent = n - 1;
+      });
+      // re-enable locked items if under max
+      const ranked = group.querySelectorAll('.rank-option.ranked').length;
+      if (ranked < max) {
+        group.querySelectorAll('.rank-option:not(.ranked)').forEach(o => o.classList.remove('rank-locked'));
+      }
+    } else {
+      const ranked = group.querySelectorAll('.rank-option.ranked').length;
+      if (ranked >= max) return;
+      el.classList.add('ranked');
+      el.querySelector('.rank-number').textContent = ranked + 1;
+      if (ranked + 1 >= max) {
+        group.querySelectorAll('.rank-option:not(.ranked)').forEach(o => o.classList.add('rank-locked'));
+      }
+    }
+
+    const qNum = el.dataset.q;
+    const btn = document.getElementById('btn-q' + qNum);
+    const count = group.querySelectorAll('.rank-option.ranked').length;
+    btn.classList.toggle('ready', count >= 3);
+  }
+
+  // ── Score history (for back navigation) ──────────────────────
+  const scoreHistory = {};
+
+  function recordHistory(qNum, delta) {
+    scoreHistory[qNum] = delta;
+  }
+
+  function undoQuestion(qNum) {
+    const h = scoreHistory[qNum];
+    if (!h) return;
+    Object.entries(h.scores).forEach(([k, v]) => { scores[k] -= v; });
+    if (h.weighted) Object.entries(h.weighted).forEach(([k, v]) => { weightedCounts[k] -= v; });
+    if (h.aoWeighted) aoWeightedCount -= h.aoWeighted;
+    if (h.aoRankTop2) aoRankTop2 = false;
+    if (h.q8Rank1) q8Rank1 = null;
+    if (h.q8Rank2) q8Rank2 = null;
+    delete scoreHistory[qNum];
+  }
+
+  function resetQuestionUI(qNum) {
+    if (qNum === 4) {
+      const group = document.getElementById('q4-options');
+      group.querySelectorAll('.answer-option').forEach(o => {
+        o.classList.remove('selected', 'multi-disabled');
+      });
+    } else if (qNum === 8) {
+      const group = document.getElementById('q8-options');
+      group.querySelectorAll('.rank-option').forEach(o => {
+        o.classList.remove('ranked', 'rank-locked');
+        o.querySelector('.rank-number').textContent = '–';
+      });
+    } else {
+      const group = document.getElementById('q' + qNum + '-options');
+      if (group) group.querySelectorAll('.answer-option').forEach(o => o.classList.remove('selected'));
+    }
+    const btn = document.getElementById('btn-q' + qNum);
+    if (btn) btn.classList.remove('ready');
+  }
+
+  // ── Back navigation ───────────────────────────────────────────
+  function goBack(currentQ) {
+    const prevQ = currentQ - 1;
+    undoQuestion(prevQ);
+    resetQuestionUI(prevQ);
+    updateProgress(prevQ);
+    transitionTo('screen-q' + prevQ);
+  }
+
+  function goBackFromEmail() {
+    undoQuestion(8);
+    resetQuestionUI(8);
+    updateProgress(8);
+    transitionTo('screen-q8');
+  }
+
+  // ── Next question / scoring ───────────────────────────────────
+  function nextQuestion(qNum) {
+    const btn = document.getElementById('btn-q' + qNum);
+    if (!btn.classList.contains('ready')) return;
+
+    const delta = { scores: {}, weighted: null, aoWeighted: 0, aoRankTop2: false, q8Rank1: null, q8Rank2: null };
+
+    if (qNum === 4) {
+      const group = document.getElementById('q4-options');
+      const selected = Array.from(group.querySelectorAll('.answer-option.selected'));
+      selected.forEach((el, idx) => {
+        const val = el.dataset.val;
+        const pts = idx === 0 ? 2 : 1;
+        scores[val] += pts;
+        delta.scores[val] = (delta.scores[val] || 0) + pts;
+      });
+      answers['Q4'] = selected.map(el => el.querySelector('.answer-text').textContent.trim()).join('; ');
+    } else if (qNum === 8) {
+      const group = document.getElementById('q8-options');
+      const rankMap = { 1: 4, 2: 2, 3: 1 };
+      const ranked = [];
+      group.querySelectorAll('.rank-option.ranked').forEach(el => {
+        const rank = parseInt(el.querySelector('.rank-number').textContent);
+        const val = el.dataset.val;
+        const pts = rankMap[rank] || 0;
+        scores[val] += pts;
+        delta.scores[val] = (delta.scores[val] || 0) + pts;
+        if (rank === 1) { q8Rank1 = val; delta.q8Rank1 = val; }
+        if (rank === 2) { q8Rank2 = val; delta.q8Rank2 = val; }
+        if (val === 'AO' && rank <= 2) { aoRankTop2 = true; delta.aoRankTop2 = true; }
+        ranked.push({ rank, text: el.querySelector('.rank-text').textContent.trim() });
+      });
+      ranked.sort((a, b) => a.rank - b.rank);
+      answers['Q8'] = ranked.map(r => r.rank + '. ' + r.text).join('; ');
+    } else {
+      const group = document.getElementById('q' + qNum + '-options');
+      const selected = group.querySelector('.answer-option.selected');
+      if (!selected) return;
+      const val = selected.dataset.val;
+      const pts = (qNum === 3 || qNum === 7) ? 3 : 2;
+      scores[val] += pts;
+      delta.scores[val] = pts;
+      if (pts === 3) {
+        weightedCounts[val]++;
+        if (!delta.weighted) delta.weighted = {};
+        delta.weighted[val] = (delta.weighted[val] || 0) + 1;
+        if (val === 'AO') { aoWeightedCount++; delta.aoWeighted = 1; }
+      }
+      answers['Q' + qNum] = selected.querySelector('.answer-text').textContent.trim();
+    }
+
+    recordHistory(qNum, delta);
+    updateProgress(qNum + 1);
+
+    if (qNum === 8) {
+      updateProgress(8);
+      transitionTo('screen-email');
+    } else {
+      transitionTo('screen-q' + (qNum + 1));
+    }
+  }
+
+  function updateProgress(step) {
+    const pct = Math.round((step / 9) * 100);
+    document.getElementById('progressFill').style.width = pct + '%';
+  }
+
+  // ── Archetypes ────────────────────────────────────────────────
+  const archetypes = {
+    TB: {
+      name: 'The Trust Builder',
+      image: 'result-images/trustbuilder.png',
+      strength: 'Deep relationships, real trust, strong intuition',
+      future: 'A role with even greater impact, IF you make your instincts scalable',
+      body: `<p>You\u2019re the CSM customers rely on. They respond, they\u2019re honest, they bring you in early. That\u2019s your edge.</p><p>But no one can be everywhere at once.</p>`,
+      edgeLabel: 'Your edge compounds when you:',
+      bullets: [
+        'Delegate prep and admin work to AI so you have more time to deepen your relationships',
+        'Build systems that help you prioritise the relationships that need you most, not just the loudest ones',
+        'Use the time you save with AI to scale your relationships without losing your human touch'
+      ]
+    },
+    ED: {
+      name: 'The Efficiency Driver',
+      image: 'result-images/efficiencydriver.png',
+      strength: 'Speed, execution, AI adoption',
+      future: 'You\u2019ll become a strategic lever for your org, IF you direct that speed toward what matters',
+      body: `<p>You move fast. Work gets done. While others are still drafting, you\u2019ve already moved on.</p><p>But speed alone won\u2019t set you apart for long. Everyone is getting faster.</p>`,
+      edgeLabel: 'Your edge compounds when you:',
+      bullets: [
+        'Use AI to prioritise what actually matters, not just do more',
+        'Focus on high-impact accounts and moments, not just activity',
+        'Let AI handle execution while you step into strategy'
+      ]
+    },
+    SA: {
+      name: 'The Systems Architect',
+      image: 'result-images/systemearchitect.png',
+      strength: 'Process, structure, scalable systems',
+      future: 'You\u2019ll move with clarity while others scramble, IF you start using your systems to surface signals, not just track activity',
+      body: `<p>You don\u2019t just manage accounts. You design how they\u2019re managed.</p><p>Where others see chaos, you build structure. That\u2019s your edge. And in an AI-driven world, it only gets stronger.</p><p>But the next level isn\u2019t more playbooks. It\u2019s building intelligence into your systems.</p>`,
+      edgeLabel: 'Your edge compounds when you:',
+      bullets: [
+        'Turn processes, playbooks and frameworks into trigger-based workflows',
+        'Use AI to surface signals from your existing data',
+        'Build self-learning systems that improve and adapt over time'
+      ]
+    },
+    IS: {
+      name: 'The Insight Strategist',
+      image: 'result-images/insightstrategist.png',
+      strength: 'Pattern recognition, foresight, signal-driven thinking',
+      future: 'The one shaping decisions before others even see the pattern, IF you start turning insight into action',
+      body: `<p>You don\u2019t just look at data. You interpret it.</p><p>Where others see activity, you see patterns. You connect dots across accounts, conversations, and signals. You don\u2019t just know what\u2019s happening. You know why.</p>`,
+      edgeLabel: 'Your edge compounds when you:',
+      bullets: [
+        'Turn patterns into clear, actionable next steps, not just observations',
+        'Build systems that act on signals, not just surface them',
+        'Use AI to apply insights consistently across accounts'
+      ]
+    },
+    AO: {
+      name: 'The Autonomous Orchestrator',
+      image: 'result-images/autonomousorchestrator.png',
+      strength: 'Automation, scale, AI-driven execution',
+      future: 'The operator who scales without losing judgment, IF you stay intentional about where you stay close',
+      body: `<p>You\u2019ve done what most teams are still planning for.</p><p>Your systems run. Your triggers fire. Work happens without you touching every step. While others are prompting, you\u2019re orchestrating.</p><p>That\u2019s your edge.</p><p>But at this level, the risk isn\u2019t falling behind. It\u2019s over-trusting what you\u2019ve built.</p>`,
+      edgeLabel: 'Your edge compounds when you:',
+      bullets: [
+        'Clearly define where human judgment stays in the loop',
+        'Regularly question and refine what your systems are doing',
+        'Use AI to assist decisions, not replace them'
+      ]
+    }
+  };
+
+  // ── Compute results ───────────────────────────────────────────
+  function showResults() {
+    // Autonomous qualification: AO in ≥2 of weighted Qs (Q1,Q3,Q7) OR AO ranked top 2 in Q8
+    const aoQualifies = aoWeightedCount >= 2 || aoRankTop2;
+    if (!aoQualifies) {
+      // Remove AO from contention — winner becomes actual second-highest archetype
+      scores.AO = -1;
+    }
+
+    // Sort archetypes by score desc
+    const sorted = Object.entries(scores).sort((a, b) => {
+      if (b[1] !== a[1]) return b[1] - a[1];
+      // Tie-break 1: highest Q8 Rank 1
+      const aRank1 = (q8Rank1 === a[0]) ? 1 : 0;
+      const bRank1 = (q8Rank1 === b[0]) ? 1 : 0;
+      if (bRank1 !== aRank1) return bRank1 - aRank1;
+      // Tie-break 2: highest Q8 Rank 2
+      const aRank2 = (q8Rank2 === a[0]) ? 1 : 0;
+      const bRank2 = (q8Rank2 === b[0]) ? 1 : 0;
+      if (bRank2 !== aRank2) return bRank2 - aRank2;
+      // Tie-break 3: most weighted (+3) selections
+      return (weightedCounts[b[0]] || 0) - (weightedCounts[a[0]] || 0);
+    });
+
+    const primaryKey = sorted[0][0];
+    const secondaryKey = sorted[1][0];
+    const primary = archetypes[primaryKey];
+    const secondary = archetypes[secondaryKey];
+    currentPrimary = primary;
+
+    // Fire-and-forget POST to Google Sheet
+    if (SHEET_URL) {
+      fetch(SHEET_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          firstname: userFirstName,
+          email: userEmail,
+          result: primary.name,
+          answers: answers
+        })
+      }).catch(() => {});
+    }
+
+    const displayName = userFirstName ? userFirstName + '\u2019s' : 'Your';
+    const bulletsHtml = primary.bullets.map(b => `<li>${b}</li>`).join('');
+
+    const html = `
+      <div id="results-capture-zone" style="background:#05050F; padding:36px 32px; border-radius:12px; width:100%;">
+        <a href="https://www.velaris.io" target="_blank" rel="noopener">
+          <img src="velaris-wordmark-white_horizontal@3x.png" alt="Velaris" style="height:20px; opacity:1; margin-bottom:28px;" />
+        </a>
+        <p class="results-reveal-label" style="text-align:center; margin-bottom:28px;">${displayName} reading reveals...</p>
+        <div class="results-columns">
+          <div class="results-left">
+            <img src="${primary.image}" alt="${primary.name}" class="tarot-result-card" />
+          </div>
+          <div class="results-right">
+            <h2 class="archetype-name">${primary.name}</h2>
+            <div class="results-body">${primary.body}</div>
+            <div class="results-meta-grid">
+              <div class="meta-col-left">
+                <div class="meta-block">
+                  <p class="meta-heading">Your strength</p>
+                  <p class="meta-value">${primary.strength}</p>
+                </div>
+                <div class="meta-block">
+                  <p class="meta-heading">Your future</p>
+                  <p class="meta-value">${primary.future}</p>
+                </div>
+              </div>
+              <div class="meta-col-right">
+                <p class="meta-heading">${primary.edgeLabel}</p>
+                <ul class="results-bullets">${bulletsHtml}</ul>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="results-callout-bar">
+          <span class="results-callout">Sounds like you? Post and compare results</span>
+        </div>
+      </div>
+
+      <div class="results-bottom">
+        <p class="results-ps">P.S. The cards have more to reveal. Your full reading awaits in your inbox (along with some resources to help you prepare for the AI future).</p>
+        <button class="btn-restart" onclick="restartQuiz()">Retake the reading</button>
+      </div>`;
+
+    document.getElementById('results-content').innerHTML = html;
+    updateProgress(9);
+    transitionTo('screen-results');
+  }
+
+  // ── Restart ───────────────────────────────────────────────────
+  function restartQuiz() {
+    // Reset scores and state
+    Object.keys(scores).forEach(k => scores[k] = 0);
+    Object.keys(weightedCounts).forEach(k => weightedCounts[k] = 0);
+    aoWeightedCount = 0;
+    aoRankTop2 = false;
+    q8Rank1 = null;
+    q8Rank2 = null;
+
+    // Reset UI
+    document.querySelectorAll('.answer-option').forEach(o => {
+      o.classList.remove('selected', 'multi-disabled');
+    });
+    document.querySelectorAll('.rank-option').forEach(o => {
+      o.classList.remove('ranked', 'rank-locked');
+      o.querySelector('.rank-number').textContent = '–';
+    });
+    document.querySelectorAll('.btn-next').forEach(b => b.classList.remove('ready'));
+
+    updateProgress(0);
+    transitionTo('screen-opening');
+  }
+</script>
+<script>
+  function submitEmail() {
+    const firstnameInput = document.getElementById('firstname-input');
+    const emailInput = document.getElementById('email-input');
+    const firstnameError = document.getElementById('firstname-error');
+    const emailError = document.getElementById('email-error');
+    const firstname = firstnameInput.value.trim();
+    userFirstName = firstname;
+    const email = emailInput.value.trim();
+    userEmail = email;
+
+    let valid = true;
+
+    if (!firstname) {
+      firstnameError.style.display = 'block';
+      firstnameInput.style.borderColor = '#f87171';
+      valid = false;
+    } else {
+      firstnameError.style.display = 'none';
+      firstnameInput.style.borderColor = 'rgba(123,127,232,0.3)';
+    }
+
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      emailError.style.display = 'block';
+      emailInput.style.borderColor = '#f87171';
+      valid = false;
+    } else {
+      emailError.style.display = 'none';
+      emailInput.style.borderColor = 'rgba(123,127,232,0.3)';
+    }
+
+    if (!valid) return;
+
+    // Post to HubSpot Forms API (fire and forget)
+    fetch('https://api.hsforms.com/submissions/v3/integration/submit/26529740/29d6d9a1-e64a-4afe-bf55-3d5d867c344b', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        fields: [
+          { name: 'firstname', value: firstname },
+          { name: 'email', value: email }
+        ],
+        context: { pageUri: window.location.href, pageName: 'CS Tarot Quiz' }
+      })
+    }).catch(() => {});
+
+    showResults();
+  }
+</script>
+</body>
+</html>
